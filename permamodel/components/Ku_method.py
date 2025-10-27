@@ -1118,7 +1118,7 @@ class Ku_method(perma_base.PermafrostComponent):
         # Multiply by a conversion or scale factor ?
         # ---------------------------------------------
         if (factor != 1) and (data is not None):
-            data = data * factor
+            data = data / factor
 
         # -----------------------------------------------------
         # Values must usually be read from file as FLOAT32
