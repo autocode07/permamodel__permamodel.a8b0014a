@@ -318,27 +318,6 @@ class BMI_component:
 
         return corner
 
-    #   get_grid_lower_left_corner()
-    # -------------------------------------------------------------------
-    def get_grid_attribute(self, long_var_name, att_name):
-        amap = {
-            "x_units": "meters",
-            "y_units": "meters",
-            "z_units": "meters",
-            "ellipsoid": "None",
-            "datum": "None",
-            "projection": "None",
-        }
-        ## 'utm_zone':'None'}
-
-        try:
-            return amap[att_name.lower()]
-        except:
-            print("######################################################")
-            print(" ERROR: Could not find grid attribute: " + att_name)
-            print("######################################################")
-            print(" ")
-
     #   get_grid_attribute()
     # -------------------------------------------------------------------
     def read_grid_info(self):
@@ -678,22 +657,6 @@ class BMI_component:
             setattr(self, var_name, value)
             return value
 
-    #   get_values()
-    # -------------------------------------------------------------------
-    def set_values(self, long_var_name, value):
-        # ---------------------------------------------------------------
-        # Notes: The "var_name" string cannot contain a ".". (5/17/12)
-        # ---------------------------------------------------------------
-        # (2/7/13) We are now using 0D numpy arrays as a way to
-        # produce "mutable scalars" that allow a component with a
-        # reference to the scalar to see changes to its value.
-        # But we can't apply np.float64() to the value as we did
-        # before or it destroys the reference.
-        # See BMI_base.initialize_scalar() for more information.
-        # ---------------------------------------------------------------
-        var_name = self.get_var_name(long_var_name)
-        setattr(self, var_name, value)  ## (2/19/13)
-
     #   set_values()
     # -------------------------------------------------------------------
     def get_values_at_indices(self, long_var_name, IDs):
@@ -808,11 +771,6 @@ class BMI_component:
         #        for here and process differently.
         # --------------------------------------------------------
         return np.float64(0)
-
-    #   get_start_time()
-    # -------------------------------------------------------------------
-    def get_current_time(self):
-        return self.time
 
     #   get_current_time()
     # -------------------------------------------------------------------
@@ -1334,204 +1292,6 @@ class BMI_component:
         ## print finish_str
         ## print comp_name + finish_str
 
-    #   print_final_report()
-    # -------------------------------------------------------------------
-    def print_traceback(self, caller_name="TopoFlow"):
-        print("################################################")
-        print(" ERROR encountered in " + caller_name)
-        print("       Please check your input parameters.")
-        print("################################################")
-
-        traceback.print_exc()
-
-    #   print_traceback()
-    # -------------------------------------------------------------------
-    def read_config_file(self):
-        # ----------------------------------------------------------
-        # Notes: This version reads configuration settings from
-        #        a new type of CFG file that only has var_name,
-        #        value and type; more like key-value. (5/9/11)
-        #        The GUI is no longer generated using a CFG file.
-        # ----------------------------------------------------------
-        #        All of the TopoFlow and Erode components now use
-        #        the same type of CFG file and all of them use
-        #        this method to read settings from the file.
-        # ----------------------------------------------------------
-        if not (self.SILENT):
-            print("Reading config file into component state.")
-
-        # print '######## In read_config_file(): cfg_file =', self.cfg_file
-        # print '######## In read_config_file(): cfg_prefix =', self.cfg_prefix
-
-        #############################################################
-        # No longer needed; cfg_file is passed to BMI.initialize()
-        # and saved as self.cfg_file. (9/17/14)
-        #############################################################
-        # ---------------------------
-        # Get name of the cfg_file
-        # ---------------------------
-        #         cfg_extension = self.get_attribute( 'cfg_extension' )  # (10/26/11)
-        #         cfg_directory = (os.getcwd() + os.sep)
-        #         file_name     = (self.cfg_prefix + cfg_extension)
-        #         self.cfg_file = (cfg_directory + file_name)
-
-        # ------------------------
-        # Does CFG file exist ?
-        # ------------------------
-        if self.DEBUG:
-            print("cfg_file =", self.cfg_file)
-        if not (os.path.exists(self.cfg_file)):
-            print("WARNING: cfg_file not found:")
-            print("         " + self.cfg_file)
-            return
-
-        # -----------------------------
-        # Open CFG file to read data
-        # -----------------------------
-        cfg_unit = open(self.cfg_file, "r")
-        last_var_name = ""
-
-        # -----------------------------------------
-        # Save user input into component's state
-        # --------------------------------------------------
-        # Recall that a "blank line", with just a (hidden)
-        # newline character will not be null and will
-        # have len(line) = 1.
-        # --------------------------------------------------
-        while True:
-            line = cfg_unit.readline()
-            if line == "":
-                break  # (reached end of file)
-
-            COMMENT = line[0] == "#"
-            # --------------------------------------------
-            # Using "|" as a delimiter means we can use
-            # " ", "," or "=" in the filenames.
-            # --------------------------------------------
-            # Added ".strip()" on 10/25/11.
-            # --------------------------------------------
-            words = line.split("|")  # (split on equals)
-            if (len(words) == 4) and not (COMMENT):
-                var_name = words[0].strip()
-                value = words[1].strip()
-                var_type = words[2].strip()
-                ## help_str = words[3]
-                READ_SCALAR = False
-                READ_FILENAME = False
-
-                # For debugging
-                # print 'var_name, value, var_type =', var_name, value, var_type
-
-                # ----------------------------------------------
-                # Does var_name end with an array subscript ?
-                # ----------------------------------------------
-                p1 = var_name.rfind("[")
-                p2 = var_name.rfind("]")
-                if (p1 > 0) and (p2 > p1):
-                    var_base = var_name[:p1]
-                    subscript = var_name[p1 : p2 + 1]
-                    var_name_file_str = var_base + "_file" + subscript
-                else:
-                    var_base = var_name
-                    var_name_file_str = var_name + "_file"
-
-                # --------------------------------------------
-                # Update var_type based on droplist setting
-                # --------------------------------------------
-                if last_var_name.startswith(var_base + "_type"):
-                    type_choice = getattr(self, last_var_name)
-                    if type_choice.lower() == "scalar":
-                        # --------------------------------------------------
-                        # It seems that things will work as long as the
-                        # "type" and "value" fields in the GUI CFG file
-                        # are consistent.  Don't change var_type here.
-                        #
-                        # Otherwise get this message:
-                        # "Mismatch with value found in typemap
-                        #  (requested type String, actual type Double)."
-                        # --------------------------------------------------
-                        setattr(self, var_name_file_str, "")
-                        READ_SCALAR = True
-                        ## var_type = 'float64'
-                    else:
-                        setattr(self, var_name, 0.0)
-                        READ_FILENAME = True
-                        ## var_type = 'string'
-
-                # -----------------------------------
-                # Read a value of type "var_type"
-                # -----------------------------------
-                # Convert scalars to numpy scalars
-                # -----------------------------------
-                if var_type in ["float64", "float"]:
-                    value = np.float64(value)
-
-                    # ------------------------
-                    # For testing (5/18/12)
-                    # ------------------------
-                    ##                    print 'var_name =', var_name
-                    ##                    print 'var_type =', var_type
-                    ##                    print 'value    =', value
-                    ##                    print '---------------------------------'
-
-                    setattr(self, var_name, value)
-                elif var_type in ["long", "int"]:
-                    value = np.int32(value)
-                    setattr(self, var_name, value)
-                elif var_type == "string":
-                    # -----------------------------------------
-                    # Get the value string for this var_name
-                    # ----------------------------------------------------
-                    # If string has a placeholder filename prefix, then
-                    # expand it here.  Need to use original "var_name"
-                    # without appending "_file" until assignment.
-                    # ----------------------------------------------------
-                    # case_str = '<case_prefix>'
-                    # site_str = '<site_prefix>'
-                    case_str = "[case_prefix]"
-                    site_str = "[site_prefix]"
-                    # ---------------------------------
-                    s = value
-                    # print self.case_prefix
-                    if s[:13] == case_str:
-                        value_str = self.case_prefix + s[13:]
-                    #    print 'value_str',value_str
-                    elif s[:13] == site_str:
-                        value_str = self.site_prefix + s[13:]
-                    else:
-                        value_str = s
-                    # print 'value_str',value_str
-
-                    # -----------------------------------------------
-                    # If var_name starts with "SAVE_" and value is
-                    # Yes or No, then convert to Python boolean.
-                    # -----------------------------------------------
-                    if var_name[:5] == "SAVE_":
-                        VALUE_SET = True
-                        if s.lower() == "yes":
-                            setattr(self, var_name, True)
-                        elif s.lower() == "no":
-                            setattr(self, var_name, False)
-                        else:
-                            VALUE_SET = False
-                    else:
-                        VALUE_SET = False
-                    # ----------------------------------------------------------
-                    if not (VALUE_SET):
-                        if READ_FILENAME:
-                            setattr(self, var_name_file_str, value_str)
-                        elif READ_SCALAR:
-                            setattr(self, var_name, np.float64(value_str))
-                        else:
-                            setattr(self, var_name, value_str)
-                else:
-                    print("ERROR in BMI_base.read_config_file().")
-                    print("   Unsupported data type = " + var_type + ".")
-                    print(" ")
-
-                last_var_name = var_name
-                # print 'var_name', var_name
-
     #   read_config_file()
     # -------------------------------------------------------------------
     def initialize_config_vars(self):
@@ -1856,35 +1616,6 @@ class BMI_component:
         # ------------------------------------------------
         n = np.ndim(getattr(self, var_name))
         return n == 1
-
-    #   is_vector()
-    # -------------------------------------------------------------------
-    def is_grid(self, var_name):
-        # ------------------------------------------------
-        # NB!  Case in var_name must be an exact match.
-        # ------------------------------------------------
-
-        # -------------------------------------------------
-        # (9/29/09) This might be causing a problem with
-        # the c++ bindings for this CCA component.
-        # -------------------------------------------------
-        ##        exec("type_str = str(type(self." + var_name + "))")
-        ##        p1 = type_str.find("ndarray")
-        ##        p2 = type_str.find("float")
-        ##        if (p1 == -1) and (p2 == -1):
-        ##            print 'ERROR: type(' + var_name + ') =' + type_str
-        ##            return False
-        # -------------------------------------------------
-        # (9/29/09) This might be causing a problem with
-        # the c++ bindings for this CCA component.
-        # -------------------------------------------------
-        ##        if ("ndarray" not in type_str) and \
-        ##           ("float" not in type_str):
-        ##            print 'ERROR: type(' + var_name + ') =' + type_str
-        ##            return False
-        # -------------------------------------------------------
-        n = np.ndim(getattr(self, var_name))
-        return n == 2
 
     #   is_grid()
     # -------------------------------------------------------------------
