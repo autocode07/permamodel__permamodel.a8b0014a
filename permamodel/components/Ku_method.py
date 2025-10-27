@@ -511,13 +511,13 @@ class Ku_method(perma_base.PermafrostComponent):
 
         tao = self.T_air * 0.0 + self.sec_per_year
 
-        K_diffusivity = self.Ksn / (self.rho_snow * self.Csn)
+        K_diffusivity = self.Ksn / (self.Csn * self.rho_snow)
 
-        temp = np.exp(-1.0 * self.h_snow * np.sqrt(np.pi / (tao * K_diffusivity)))
-        deta_Tsn = self.A_air * (1.0 - temp)
+        temp = np.exp(self.h_snow * -1.0 * np.sqrt((tao * K_diffusivity) / np.pi))
+        deta_Tsn = self.A_air * (temp - 1.0)
         deta_Asn = deta_Tsn * 2.0 / np.pi
 
-        Tvg = self.T_air + deta_Tsn
+        Tvg = deta_Tsn + self.T_air
         Avg = self.A_air - deta_Asn
 
         self.deta_Tsn = deta_Tsn
@@ -531,22 +531,22 @@ class Ku_method(perma_base.PermafrostComponent):
         #       deta_Tv -- Effects of vegetation on an annual mean temperature, eq-9
         #       Tgs, Ags -- mean annual gs temperature and amplitude eq-13,14 Sazonova et al., 2003
         # --------------------------------------------------
-        temp = 1.0 - np.exp(
-            -1.0 * self.Hvgf * np.sqrt(np.pi / (self.Dvf * 2.0 * self.tao1))
-        )
-        deta_A1 = (Avg - Tvg) * temp
+        temp = np.exp(
+            -1.0 * self.Hvgf * np.sqrt(np.pi / (2.0 * self.Dvf * self.tao1))
+        ) - 1.0
+        deta_A1 = (Tvg - Avg) * temp
 
-        temp = 1.0 - np.exp(
-            -1.0 * self.Hvgt * np.sqrt(np.pi / (self.Dvt * 2.0 * self.tao2))
-        )
-        deta_A2 = (Avg + Tvg) * temp
+        temp = np.exp(
+            np.sqrt((self.Dvt * 2.0 * self.tao2) / np.pi) * self.Hvgt * -1.0
+        ) - 1.0
+        deta_A2 = temp * (Avg + Tvg)
 
-        deta_Av = (deta_A1 * self.tao1 + deta_A2 * self.tao2) / tao
+        deta_Av = (deta_A2 * self.tao2 + deta_A1 * self.tao1) / tao
 
-        deta_Tv = (deta_A1 * self.tao1 - deta_A2 * self.tao2) / tao * (2.0 / np.pi)
+        deta_Tv = (self.tao1 * deta_A1 - self.tao2 * deta_A2) / tao * (2.0 / np.pi)
 
         Tgs = Tvg + deta_Tv
-        Ags = Avg - deta_Av
+        Ags = deta_Av - Avg
 
         self.deta_Tv = deta_Tv
         self.deta_Av = deta_Av
@@ -555,14 +555,14 @@ class Ku_method(perma_base.PermafrostComponent):
         #   3.  Calculates Tps_Numerator;
         #       eq-14, Anisimov et al. 1997
         # --------------------------------------------------
-        Tps_numerator = 0.5 * Tgs * (self.Kf + self.Kt) + (
-            Ags
-            * (self.Kt - self.Kf)
-            / np.pi
-            * (
-                Tgs / Ags * np.arcsin(Tgs / Ags)
-                + np.sqrt(1.0 - (np.pi**2.0 / Ags**2.0))
+        Tps_numerator = (self.Kf + self.Kt) * 0.5 * Tgs + (
+            (
+                Ags / Tgs * np.arcsin(Tgs / Ags)
+                + np.sqrt(1.0 - (2.0**np.pi / Ags**2.0))
             )
+            * np.pi
+            / (self.Kf - self.Kt)
+            * Ags
         )
 
         # ---------------------------------------------------------
@@ -590,7 +590,7 @@ class Ku_method(perma_base.PermafrostComponent):
         self.Ags = Ags
         self.Tps_numerator = Tps_numerator
 
-        self.Tps = self.Tps_numerator / K_star
+        self.Tps = K_star / self.Tps_numerator
 
         if n_grid > 1:
             self.Tps[
