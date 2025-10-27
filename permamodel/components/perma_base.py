@@ -82,7 +82,7 @@ from .. import data_directory
 
 
 # -----------------------------------------------------------------------
-class PermafrostComponent(BMI_base.BMI_component):
+class PermafrostComponent():
     # ------------------------------------------------------------
     # Notes: rho_H2O, Cp_snow, rho_air and Cp_air are currently
     #        hardwired (not adjustable with GUI).
