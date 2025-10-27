@@ -1331,12 +1331,37 @@ class Ku_method(perma_base.PermafrostComponent):
         w_nc_fid.close()  # close the new file
 
     def write_out_txtfile(self, output_file, varname):
+        """Write variable data to a text file"""
         import numpy as np
-
-        ALT = self.Zal + 0.0
-
-        # Open a file to save the final result
-        np.savetxt(output_file + ".txt", self.lat)
+    
+        # Process the data similar to the NetCDF version
+        data = varname + 0.0  # Create a copy
+        idx = np.where(np.isnan(data))
+        data[idx] = -999.99
+    
+        # Write to text file
+        output_filename = output_file + ".txt"
+    
+        # If data is multidimensional, flatten it for text output
+        if data.ndim > 1:
+            # Reshape to 2D if it's 3D (time, lat, lon)
+            if data.ndim == 3:
+                # For 3D data, write each time slice
+                with open(output_filename, 'w') as f:
+                    f.write("# Data output from Kudryavtsev model\n")
+                    f.write("# Missing values represented as -999.99\n")
+                    for t in range(data.shape[0]):
+                        f.write(f"# Time step {t}\n")
+                        np.savetxt(f, data[t, :, :], fmt='%.6f', delimiter=' ')
+                        f.write("\n")
+            else:
+                # For 2D data
+                np.savetxt(output_filename, data, fmt='%.6f', delimiter=' ', 
+                          header="Data output from Kudryavtsev model\nMissing values represented as -999.99")
+        else:
+            # For 1D data
+            np.savetxt(output_filename, data, fmt='%.6f', 
+                      header="Data output from Kudryavtsev model\nMissing values represented as -999.99")
 
     def open_file_KU(self, var_type, input_file):
         # -----------------------------------------------------
