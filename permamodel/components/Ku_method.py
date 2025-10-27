@@ -158,22 +158,6 @@ class Ku_method(perma_base.PermafrostComponent):
             # dtype=None,
         )
 
-        # -------------------------------------------------------
-        # All grids are assumed to have a data type of Float32.
-        # -------------------------------------------------------
-
-        if (
-            self.T_air_type.lower() == "grid"
-        ):  # these lines just available for GRID inputs
-            [Lat_list, Lon_list] = self.read_nc_lat_lon(
-                self.T_air_unit, self.T_air_type
-            )
-
-            if Lon_list is not None:
-                self.lon = Lon_list
-            if Lat_list is not None:
-                self.lat = Lat_list
-
         T_air = self.read_next_modified_KU(self.T_air_unit, self.T_air_type)
         #
         if T_air is not None:
@@ -187,8 +171,6 @@ class Ku_method(perma_base.PermafrostComponent):
         #            n_T_air = len(T_air)
 
         A_air = self.read_next_modified_KU(self.A_air_unit, self.A_air_type)
-        if A_air is not None:
-            self.A_air = A_air
         #            n_A_air = len(A_air)
 
         h_snow = self.read_next_modified_KU(self.h_snow_unit, self.h_snow_type)
@@ -197,8 +179,6 @@ class Ku_method(perma_base.PermafrostComponent):
         #            n_h_snow = len(h_snow)
 
         rho_snow = self.read_next_modified_KU(self.rho_snow_unit, self.rho_snow_type)
-        if rho_snow is not None:
-            self.rho_snow = rho_snow
         #            n_rho_snow = len(rho_snow)
 
         vwc_H2O = self.read_next_modified_KU(self.vwc_H2O_unit, self.vwc_H2O_type)
@@ -207,8 +187,6 @@ class Ku_method(perma_base.PermafrostComponent):
         #            n_vwc_H2O = len(vwc_H2O)
 
         Hvgf = self.read_next_modified_KU(self.Hvgf_unit, self.Hvgf_type)
-        if Hvgf is not None:
-            self.Hvgf = Hvgf
         #            n_Hvgf = len(Hvgf)
 
         Hvgt = self.read_next_modified_KU(self.Hvgt_unit, self.Hvgt_type)
